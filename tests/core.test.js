@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dateKey,shiftDate,weekDates,streak,completion,validData} from '../core.js';
+const habit=(checks={},created='2026-11-30')=>({id:'a',name:'Walk',note:'Daily',color:'sage',category:'Body',created,checks,archived:false});
+test('local dates and week boundaries work across months and leap days',()=>{assert.equal(dateKey(new Date(2026,11,2,0,1)),'2026-12-02');assert.equal(shiftDate('2024-03-01',-1),'2024-02-29');assert.deepEqual(weekDates('2026-12-02'),['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06']);});
+test('current streak allows an unfinished today but breaks on missing yesterday',()=>{const h=habit({'2026-11-30':true,'2026-12-01':true});assert.equal(streak(h,'2026-12-02'),2);h.checks['2026-12-02']=true;assert.equal(streak(h,'2026-12-02'),3);delete h.checks['2026-12-01'];assert.equal(streak(h,'2026-12-02'),1);delete h.checks['2026-12-02'];assert.equal(streak(h,'2026-12-02'),0);});
+test('rates exclude future dates, archived habits, and days before creation',()=>{const a=habit({'2026-12-02':true},'2026-12-02'),b={...habit(),archived:true};assert.deepEqual(completion([a,b],weekDates('2026-12-02'),'2026-12-02'),{done:1,total:1,percent:100});assert.deepEqual(completion([],['2026-12-02'],'2026-12-02'),{done:0,total:0,percent:0});});
+test('stored data shape is validated before rendering',()=>{assert.ok(validData({version:1,habits:[habit()]}));assert.equal(validData({version:2,habits:[]}),false);assert.equal(validData({version:1,habits:[{...habit(),checks:[]}]}),false);assert.equal(validData({version:1,habits:[{...habit(),color:'malicious'}]}),false);});
